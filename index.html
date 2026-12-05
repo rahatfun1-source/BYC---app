@@ -2009,5 +2009,124 @@ sync();
 })();
 </script>
 
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style id="byc-live-css">
+#lvAsk{position:fixed;inset:0;z-index:300;background:rgba(10,20,40,.78);display:grid;place-items:center;padding:20px}
+#lvAsk .lvc{background:var(--card,#fff);color:var(--ink,#14213D);border-radius:22px;padding:22px 18px;max-width:380px;width:100%;text-align:center;font-family:'Noto Naskh Arabic','Segoe UI',Tahoma,system-ui,sans-serif;line-height:1.9}
+#lvAsk h2{margin:4px 0 6px;font:700 24px 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif}
+#lvAsk p{margin:0 0 14px;font-size:17px}
+#lvAsk .row2{display:flex;gap:10px}
+#lvAsk .row2 button{flex:1;border:0;border-radius:14px;padding:12px 6px;font:700 18px 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;cursor:pointer;color:#fff;line-height:1.5}
+#lvAsk .row2 small{display:block;font:500 12px system-ui,sans-serif;opacity:.9}
+#lvAsk .ag{background:#18A058}#lvAsk .dn{background:#D83A3A}
+#lvBadge{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:250;background:#D83A3A;color:#fff;font:700 13px 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;padding:3px 14px;border-radius:99px;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap}
+#lvPanel{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;gap:8px;overflow-x:auto;padding:6px 10px}
+#lvPanel .t{flex:0 0 auto;width:132px;background:#000;border-radius:12px;overflow:hidden;position:relative;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer}
+#lvPanel .t video{display:block;width:100%;height:auto;max-height:96px;object-fit:contain}
+#lvPanel .t b{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font:600 11px 'Hind Siliguri',sans-serif;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvPanel .t.big{position:fixed;inset:0;width:100vw;border-radius:0;z-index:280;display:grid;place-items:center}
+#lvPanel .t.big video{max-height:100vh;width:100vw;height:100vh}
+#lvPanel .t.big b{font-size:15px;padding:6px 12px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script id="byc-live">
+(function(){
+if(typeof st==="undefined"||typeof gate==="undefined"||typeof applyAll!=="function")return;
+var ID="byc-learn-r7k2m9x4";   /* অ্যাডমিন কক্ষের আইডি (ইচ্ছামতো বদলাতে পারেন) */
+var g=function(i){return document.getElementById(i)};
+var L={key:"",stream:null,peer:null,call:null,busy:false,timer:null,admin:null,tiles:{}};
+
+function loggedIn(){return gate.style.display==="none"}
+function canShare(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)}
+
+/* ================= সদস্য: আরবি অনুমতি বক্স + স্ক্রীন শেয়ার ================= */
+function ask(){
+ if(g("lvAsk")||L.stream)return;
+ var d=document.createElement("div");d.id="lvAsk";
+ d.innerHTML='<div class="lvc" dir="rtl" lang="ar"><div style="font-size:44px">🖥️</div><h2>إذن مشاركة الشاشة</h2>'
+  +'<p>عند الموافقة، ستتم مشاركة شاشتك مباشرةً مع مشرف التطبيق (الأدمن) ليتمكّن من رؤيتها أثناء استخدامك للتطبيق. سيطلب منك المتصفح اختيار الشاشة التي تريد مشاركتها، ويمكنك إيقاف المشاركة في أي وقت من المتصفح.</p>'
+  +'<div class="row2"><button class="ag" id="lvAg">أوافق<small>Agree</small></button><button class="dn" id="lvDn">لا أوافق<small>Deny</small></button></div></div>';
+ document.body.appendChild(d);
+ d.addEventListener("click",function(e){
+  var t=e.target.closest?e.target.closest("button"):null;if(!t)return;
+  if(t.id==="lvDn"){d.remove();return}
+  if(t.id!=="lvAg")return;
+  navigator.mediaDevices.getDisplayMedia({video:true,audio:false}).then(function(s){d.remove();startShare(s)})
+   .catch(function(){d.remove()})})}
+function badge(){var b=g("lvBadge");if(!L.stream){if(b)b.remove();return}
+ if(!b){b=document.createElement("div");b.id="lvBadge";b.setAttribute("dir","rtl");b.setAttribute("lang","ar");document.body.appendChild(b)}
+ b.textContent="🔴 مشاركة الشاشة قيد التشغيل"}
+function startShare(s){
+ if(typeof Peer==="undefined"){s.getTracks().forEach(function(t){t.stop()});return}
+ L.stream=s;s.getVideoTracks()[0].onended=stopShare;badge();link()}
+function link(){
+ if(!L.stream||L.busy)return;
+ if(!L.peer||L.peer.destroyed){
+  var p=new Peer();L.peer=p;
+  p.on("open",link);
+  p.on("error",function(e){L.busy=false;if(e.type!=="peer-unavailable"){try{p.destroy()}catch(x){}if(L.peer===p)L.peer=null}});
+  p.on("disconnected",function(){try{p.reconnect()}catch(x){}});
+  return}
+ if(!L.peer.open)return;
+ L.busy=true;
+ var c=L.peer.call(ID,L.stream,{metadata:{n:String(st.user||"")}});L.call=c;
+ c.on("close",function(){L.busy=false;if(L.call===c)L.call=null});
+ c.on("error",function(){L.busy=false;if(L.call===c)L.call=null});
+ setTimeout(function(){if(L.call===c&&!c.open){try{c.close()}catch(e){}L.busy=false;L.call=null}},8000)}
+function stopShare(){
+ if(L.stream){L.stream.getTracks().forEach(function(t){t.onended=null;t.stop()})}
+ try{if(L.call)L.call.close()}catch(e){}
+ try{if(L.peer)L.peer.destroy()}catch(e){}
+ L.stream=null;L.peer=null;L.call=null;L.busy=false;badge()}
+
+/* ================= অ্যাডমিন: সবার স্ক্রীন নিজে থেকে দেখা ================= */
+function panel(){var p=g("lvPanel");if(!p){p=document.createElement("div");p.id="lvPanel";document.body.appendChild(p)}return p}
+function addTile(id,name,r){
+ var t=L.tiles[id];
+ if(t){var v0=t.querySelector("video");if(v0.srcObject!==r)v0.srcObject=r;return}
+ t=document.createElement("div");t.className="t";
+ var v=document.createElement("video");v.setAttribute("playsinline","");v.autoplay=true;v.muted=true;v.srcObject=r;
+ var b=document.createElement("b");b.textContent=name||"";
+ t.appendChild(v);t.appendChild(b);panel().appendChild(t);L.tiles[id]=t;
+ var pl=v.play();if(pl&&pl.catch)pl.catch(function(){});
+ r.oninactive=function(){rmTile(id)};
+ t.addEventListener("click",function(){t.classList.toggle("big")})}
+function rmTile(id){var t=L.tiles[id];if(t){t.remove();delete L.tiles[id]}var p=g("lvPanel");if(p&&!p.children.length)p.remove()}
+function openAdmin(n){
+ var p=new Peer(ID);L.admin=p;
+ p.on("call",function(call){call.answer();
+  var nm=(call.metadata&&call.metadata.n)||"";
+  call.on("stream",function(r){addTile(call.peer,nm,r)});
+  call.on("close",function(){rmTile(call.peer)});
+  call.on("error",function(){rmTile(call.peer)})});
+ p.on("error",function(e){
+  if(e.type==="unavailable-id"&&n<8){try{p.destroy()}catch(x){}setTimeout(function(){if(L.key==="admin")openAdmin(n+1)},2500)}});
+ p.on("disconnected",function(){try{p.reconnect()}catch(x){}})}
+
+/* ================= লগইন/লগআউট ধরা ================= */
+function teardown(){
+ stopShare();
+ try{if(L.admin)L.admin.destroy()}catch(e){}
+ L.admin=null;Object.keys(L.tiles).forEach(rmTile);
+ var a=g("lvAsk");if(a)a.remove();var p=g("lvPanel");if(p)p.remove();
+ L.key=""}
+function onAuth(){
+ if(!loggedIn()){if(L.key)teardown();return}
+ var key=st.admin?"admin":((st.mu&&st.mu[0])||"u");
+ if(L.key===key)return;
+ if(L.key)teardown();
+ L.key=key;
+ if(typeof Peer==="undefined")return;
+ if(st.admin)openAdmin(0);
+ else if(canShare())ask()}
+var _a=applyAll;
+applyAll=function(){var r=_a.apply(this,arguments);try{onAuth()}catch(e){try{console.warn(e)}catch(x){}}return r};
+L.timer=setInterval(function(){if(!document.hidden)link()},10000);
+window.addEventListener("beforeunload",function(){try{if(L.peer)L.peer.destroy();if(L.admin)L.admin.destroy()}catch(e){}});
+try{onAuth()}catch(e){}
+})();
+</script>
+
 </body>
 </html>
